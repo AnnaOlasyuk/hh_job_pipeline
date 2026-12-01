@@ -42,6 +42,7 @@ services:
       - ./dags:/opt/airflow/dags
       - ./src:/opt/airflow/src
       - ./data:/opt/airflow/data
+      - ./.env:/opt/airflow/.env
     command: bash -c "airflow db migrate && airflow standalone"
     restart: always
 
