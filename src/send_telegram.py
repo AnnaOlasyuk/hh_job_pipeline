@@ -2,19 +2,28 @@ import os
 import glob
 import json
 import requests
+import logging
 from dotenv import load_dotenv
 
 load_dotenv()
+
+# Настройка логирования (как в первом проекте)
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s | %(levelname)-8s | %(message)s',
+    datefmt='%Y-%m-%d %H:%M:%S'
+)
+logger = logging.getLogger(__name__)
 
 def send_telegram():
     # 1. Находим последний JSON
     files = glob.glob('data/raw/hh_vacancies_final_*.json')
     if not files:
-        print("❌ JSON не найден. Сначала запусти extract.py")
+        logger.error("❌ JSON не найден. Сначала запусти extract.py")
         return
     
     latest_file = max(files, key=os.path.getctime)
-    print(f"📂 Берем данные из: {latest_file}")
+    logger.info(f"📂 Берем данные из: {latest_file}")
     
     with open(latest_file, 'r', encoding='utf-8') as f:
         vacancies = json.load(f)
@@ -29,7 +38,7 @@ def send_telegram():
         
         text += f"👨‍💻 <b>{name}</b>\n🏢 {company}\n💼 Опыт: {exp}\n<a href='{url}'>Ссылка</a>\n\n"
 
-    # 3. Отправляем напрямую через Cloudflare Worker
+    # 3. Отправляем через Cloudflare Worker
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat_id = os.getenv("TELEGRAM_CHAT_ID")
     
@@ -43,19 +52,18 @@ def send_telegram():
         "disable_web_page_preview": True
     }
     
-    print(f"Отправляем через Worker: {api_url}")
+    logger.info(f"Отправляем через Worker: {api_url}")
     
     try:
-        # Без прокси, напрямую
         response = requests.post(api_url, json=payload, timeout=20)
         
         if response.status_code == 200:
-            print("✅ Сообщение в Telegram отправлено!")
+            logger.info("✅ Сообщение в Telegram отправлено!")
         else:
-            print(f"❌ Ошибка Telegram: {response.text}")
+            logger.error(f"❌ Ошибка Telegram: {response.text}")
             
     except Exception as e:
-        print(f"❌ Ошибка при отправке: {e}")
+        logger.error(f"❌ Ошибка при отправке: {e}")
 
 if __name__ == "__main__":
     send_telegram()
