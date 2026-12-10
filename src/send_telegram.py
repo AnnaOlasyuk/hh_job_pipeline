@@ -30,7 +30,7 @@ def send_telegram():
 
     # 2. Формируем сообщение (только 5 последних вакансий)
     text = "🔥 <b>Свежие вакансии Data Engineer (СПб)</b>\n\n"
-    for v in vacancies[:5]:
+    for v in vacancies[:100]:
         name = v.get("name")
         company = v.get("employer", {}).get("name", "Не указана")
         url = v.get("alternate_url")

@@ -62,15 +62,30 @@ def extract_hh_vacancies(area=2, per_page=100):
             response.raise_for_status()
             data = response.json()
             
-            for item in data.get("items", []):
+            # ИСПРАВЛЕНО: берем items из data
+            items = data.get("items", [])
+            
+            for item in items:
                 name_lower = item.get("name", "").lower()
                 keywords = ["data engineer", "инженер данных", "etl", "big data", "platform engineer", "дата инженер"]
                 bad_words = ["head", "lead", "manager", "director", "руководитель", "менеджер"]
                 
                 if any(kw in name_lower for kw in keywords) and not any(bad in name_lower for bad in bad_words):
                     if item["id"] not in seen_ids:
+                        # ЗАПРАШИВАЕМ ДЕТАЛИ (ОПИСАНИЕ) ЗДЕСЬ ОДИН РАЗ
+                        logger.info(f"Загружаем описание для: {item.get('name')}...")
+                        details = get_vacancy_details(item["id"], headers)
+                        
+                        if details and details.get("description"):
+                            desc = re.sub('<[^>]+>', '', details["description"])
+                            desc = re.sub(r'\s+', ' ', desc).strip()
+                            item["description"] = desc[:500] + "..."
+                        else:
+                            item["description"] = "Описание не найдено"
+                        
                         all_items.append(item)
                         seen_ids.add(item["id"])
+                        time.sleep(0.2) # Пауза, чтобы не превысить лимит API
                     
         except requests.exceptions.RequestException as e:
             logger.error(f"  -> Ошибка для '{query}': {e}")
@@ -95,16 +110,6 @@ def extract_hh_vacancies(area=2, per_page=100):
             print(f"\n{'*'*25} ОПЫТ: {exp_name} {'*'*25}\n")
             current_exp = exp_name
 
-        # Получаем описание
-        logger.info(f"Загружаем описание: {item.get('name')}...")
-        details = get_vacancy_details(item["id"], headers)
-        
-        description = ""
-        if details and details.get("description"):
-            description = re.sub('<[^>]+>', '', details["description"])
-            description = re.sub(r'\s+', ' ', description).strip()
-            description = description[:300] + "..."
-            
         salary = item.get("salary")
         if salary:
             sal_from = salary.get("from") or "?"
@@ -118,10 +123,8 @@ def extract_hh_vacancies(area=2, per_page=100):
         print(f"   🏢 {item.get('employer', {}).get('name', 'Не указан')}")
         print(f"   💰 {salary_str}")
         print(f"   🔗 {item.get('alternate_url')}")
-        print(f"   📝 {description}")
+        print(f"   📝 {item.get('description', 'Описание не найдено')}")
         print("-" * 70)
-        
-        time.sleep(0.2)
 
     # Сохраняем JSON
     os.makedirs("data/raw", exist_ok=True)

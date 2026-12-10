@@ -62,12 +62,16 @@ def send_digest():
         else:
             sal_str = "Не указана"
 
+        # Достаем описание из JSON (если есть)
+        description = v.get("description", "Описание не найдено")
+
         html += f"""
         <div class="vacancy">
             <div class="title">{name}</div>
             <div class="company">🏢 {company}</div>
             <div class="salary">💰 {sal_str}</div>
             <div class="exp">Опыт: {exp}</div><br>
+            <p style="font-size: 14px; color: #555; margin: 10px 0;">{description}</p>
             <a href="{url}" class="link">Смотреть вакансию на hh.ru →</a>
         </div>
         """
